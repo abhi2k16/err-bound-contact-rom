@@ -112,8 +112,11 @@ def rule_table(n_val: int = 40) -> None:
                                                   encoding="utf-8")
 
 
-def net_speedup_table(n_val: int = 40, draws: int = 20) -> None:
-    """Membrane: net speedup ``1 / (1/S + f)`` when the hybrid-rule fallback share ``f`` of queries is re-solved."""
+def net_speedup_table(n_val: int = 40, draws: int = 20, r_dual: int = 16) -> None:
+    """Membrane: net speedup ``1 / (1/S + f)`` when the hybrid-rule fallback share ``f`` of queries is re-solved.
+
+    Both the share ``f`` and the measured speedup ``S`` refer to the same dual dimension ``r_dual``.
+    """
     e4 = np.load("results/b2_e4/e4_b2.npz")
     data = load("b2")
     rng = np.random.default_rng(0)
@@ -122,7 +125,7 @@ def net_speedup_table(n_val: int = 40, draws: int = 20) -> None:
         flagged, total = 0, 0
         for payload in data.values():
             for (k, r), val_full in payload["val"].items():
-                if k != kind:
+                if k != kind or r != r_dual:
                     continue
                 test = payload["test"][(k, r)]
                 n_pool = len(val_full["err_energy"])
@@ -132,7 +135,7 @@ def net_speedup_table(n_val: int = 40, draws: int = 20) -> None:
                     tau = cs.threshold("hybrid", val, IND, CFG, payload["tau_rel"])
                     flagged += int((test[IND] > tau).sum()); total += len(test[IND])
         f = flagged / total
-        s_aff, s_var = float(e4[f"{kind}_16_S_meas_aff"]), float(e4[f"{kind}_16_S_meas_var"])
+        s_aff, s_var = float(e4[f"{kind}_{r_dual}_S_meas_aff"]), float(e4[f"{kind}_{r_dual}_S_meas_var"])
         lines.append(f"{mf.LABEL[kind]} & {f:.2f} & {s_aff:.2f} & {1 / (1 / s_aff + f):.2f} & {s_var:.1f} & {1 / (1 / s_var + f):.1f} \\\\")
     head = (r"\begin{tabular}{@{}lccccc@{}}" "\n" r"\toprule" "\n"
             r"Basis & fallback share $f$ & $S$ (const. $K$) & net & $S$ (varying $K$) & net \\" "\n" r"\midrule" "\n")
