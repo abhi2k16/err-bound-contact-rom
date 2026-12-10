@@ -121,7 +121,7 @@ def summarize(cfg: Config, pooled: dict) -> dict:
         cat = {k: np.concatenate([a[k] for a in slot["arr"]]) for k in slot["arr"][0]}
         err, silent = cat["err"], (cat["res"] <= cfg.tol_kkt_red) & (cat["err"] > cfg.err_silent)
         row = {"err_med": float(np.median(err)), "err_p90": float(np.quantile(err, 0.9)), "err_max": float(err.max()),
-               "share_above_5pct": float(np.mean(err > cfg.err_silent)), "silent_share": float(np.mean(silent)),
+               "share_above_5pct": float(np.mean(err > cfg.err_silent)), "silent_share": float(np.mean(silent & (cat["ok"] == 1))),
                "cond_med": float(np.median(slot["cond"])), "cond_max": float(np.max(slot["cond"])),
                "flops": float(np.median(slot["flops"])), "r_u": float(np.median(slot["r_u"])), "r_l": float(np.median(slot["r_l"])),
                "t_rom_mean": float(np.mean(cat["t_rom"])), "t_fom_mean": float(np.mean(cat["t_fom"])),

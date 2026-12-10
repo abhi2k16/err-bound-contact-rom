@@ -18,7 +18,7 @@ from .benchmarks import ContactProblem
 class FomTimings:
     """Per-query full-order measurements for both stiffness regimes."""
 
-    t_affine: np.ndarray    # K constant: K^-1 and B K^-1 B^T precomputed offline
+    t_affine: np.ndarray    # K and B fixed: factorization and B K^-1 B^T precomputed offline
     t_full: np.ndarray      # K parameter-varying: factorisation + compliance assembly online
     k_fom: np.ndarray       # active-set iterations
     m_act: np.ndarray       # number of active constraints

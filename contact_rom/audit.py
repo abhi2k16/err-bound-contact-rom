@@ -74,7 +74,7 @@ class ReducedFactors:
 
 
 def reduced_factors(rom: ContactROM) -> ReducedFactors:
-    """Factorise ``A_r`` and assemble the reduced Schur complement once (valid only for constant ``K``)."""
+    """Factorise ``A_r`` and assemble the reduced Schur complement once (requires reusable reduced contact operators and fixed ``K``)."""
     chol = cho_factor(0.5 * (rom.A_r + rom.A_r.T))
     Ainv_Bt = cho_solve(chol, rom.B_r.T)
     A_lcp = rom.B_r @ Ainv_Bt
@@ -95,7 +95,11 @@ def solve_reduced_timed(rom: ContactROM, f_vec: np.ndarray, c_suite: np.ndarray,
     fac = reduced_factors(rom) if factors is None else factors
     b_red, c_red = rom.U.T @ f_vec, rom.U_lam.T @ c_suite
     Ainv_b, Ainv_Bt = cho_solve(fac.chol, b_red), fac.Ainv_Bt
-    lam_r, ok, iters = lcp_active_set(fac.A_lcp, rom.B_r @ Ainv_b - c_red)
+    try:
+        lam_r, ok, iters = lcp_active_set(fac.A_lcp, rom.B_r @ Ainv_b - c_red)
+    except np.linalg.LinAlgError:
+        lam_r = np.full_like(c_red, np.nan)
+        ok, iters = False, 0
     u_r = Ainv_b + Ainv_Bt @ lam_r
     u, lam = rom.U @ u_r, rom.U_lam @ lam_r
     kkt = reduced_kkt_components(rom, u_r, lam_r, b_red, c_red)

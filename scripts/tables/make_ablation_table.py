@@ -24,7 +24,7 @@ def main() -> None:
                          f"{fmt_cond(r['cond_med'])} & {r['r_u']:.0f} & {r['flops'] / 1e3:.0f} & {r['speedup']:.2f} & {fb} & {miss} \\\\")
             first = False
 
-        add("Primal only", "--", rows["primal|-"])
+        add("Primal LCP iterates", "--", rows["primal|-"])
         for kind in ("svd", "nmf", "cpg", "gis"):
             add("Primal--dual, no repair", LABEL[kind], rows[f"pd_norepair|{kind}"])
             add("Primal--dual, repair", LABEL[kind], rows[f"pd_repair|{kind}"])
