@@ -44,7 +44,7 @@ This repository holds the code and saved results of a study that makes that fail
 | 3 | **Five dual bases** | Signed SVD, NMF, CPG, gIS and RID, each with rank repair, compared at matched dual dimension and at matched accuracy. |
 | 4 | **Threshold calibration** | Several rules (relative, `0.9 min`, hybrid, percentile, cost-optimal) calibrated on validation queries, with recall, false-alarm rate and net speedup. |
 | 5 | **Break-even cost model** | Operation-count model of full-order against reduced solves, checked against repeated single-thread timings. |
-| 6 | **Circuit breaker** | Accepts the ROM answer only when the indicator stays below the threshold, otherwise falls back to the full-order solver. |
+| 6 | **Circuit breaker** | Checks solver termination, finite diagnostics, the reduced KKT residual, and the calibrated interface threshold before accepting the ROM answer. |
 
 ```mermaid
 flowchart LR
@@ -54,7 +54,9 @@ flowchart LR
       C --> D[calibrate threshold<br/>on validation queries]
     end
     subgraph Online
-      E[reduced LCP solve] --> F[lift to full contact set]
+      E[reduced LCP solve] --> K{Status and KKT pass?}
+      K -- yes --> F[lift to full contact set]
+      K -- no --> I
       F --> G{eta_adm <= tau?}
       G -- yes --> H[accept ROM answer]
       G -- no --> I[full-order fallback]

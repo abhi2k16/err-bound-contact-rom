@@ -119,8 +119,7 @@ def fig_breakeven() -> None:
 def fig_breaker() -> None:
     """E5 admissibility screening (B3): fallback share, speedup and accepted-query error, in range vs extrapolated.
 
-    Filled marks: r_lambda = 16; open markers: r_lambda = 8. NMF and CPG come from the 100-query run (``b3_e5_n100``);
-    SVD, gIS and RID, which fall back on every query, from the 100-query run ``b3_e5_n100_rest``.
+    Filled marks indicate rank 16 and open markers rank 8. All five bases use the same 100-query sets.
     """
     data = np.load(RES / "b3_e5_kkt100" / "e5_circuit_breaker.npz")
     x = np.arange(len(KINDS))

@@ -7,6 +7,7 @@ membrane timings ``results/b2_e4/e4_b2.npz``. Writes ``manuscript_main/figures/f
 
 from __future__ import annotations
 
+from dataclasses import replace
 import pickle
 from pathlib import Path
 
@@ -29,8 +30,8 @@ REL = np.geomspace(1e-3, 1e2, 120)       # threshold / tau_rel grid
 STYLE = {"nmf": (mf.BLUE, "o"), "cpg": (mf.ORANGE, "s"), "gis": (mf.AQUA, "^"), "rid": (mf.INK, "D")}
 
 
-def load(bench: str) -> dict:
-    return {s: pickle.load(open(Path("results/calibration") / f"audits_{bench}_seed{s}.pkl", "rb")) for s in SEEDS}
+def load(bench: str, folder: Path = Path("results/calibration")) -> dict:
+    return {s: pickle.load(open(folder / f"audits_{bench}_seed{s}.pkl", "rb")) for s in SEEDS}
 
 
 def sweep(data: dict, kind: str) -> dict:
@@ -119,7 +120,13 @@ def net_speedup_table(n_val: int = 40, draws: int = 20, r_dual: int = 16) -> Non
     Both the share ``f`` and the measured speedup ``S`` refer to the same dual dimension ``r_dual``.
     """
     e4 = np.load("results/b2_e4/e4_b2.npz")
-    data = load("b2")
+    from contact_rom.run import BENCHMARKS, prepare
+
+    # The original slim archives lack termination flags. Regenerate the deployment
+    # sample at the dimension used here so every accepted query has a verified status.
+    cfg = replace(CFG, r_dual_list_e3=(r_dual,), out_dir=Path(f"results/screening_r{r_dual}"))
+    folder = cs.generate(cfg, BENCHMARKS, prepare, "b2", SEEDS, n_val_pool=200, n_test=100)
+    data = load("b2", folder)
     rng = np.random.default_rng(0)
     lines = []
     for kind in KINDS:

@@ -15,6 +15,8 @@ def solver_passed(entry: dict, cfg: Config) -> np.ndarray:
 
 
 def fallback_reasons(entry: dict, key: str, tau: float, cfg: Config) -> np.ndarray:
+    if "ok" not in entry:
+        raise ValueError("Deployment screening requires a recorded solver termination flag")
     indicator = np.asarray(entry[key])
     return np.select(
         [~solver_passed(entry, cfg), ~np.isfinite(indicator), np.isnan(tau) or tau == np.inf, tau == -np.inf, indicator > tau],
