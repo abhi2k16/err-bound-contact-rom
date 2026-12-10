@@ -55,10 +55,11 @@ def flops_fom(sizes: ProblemSizes, k_fom: float, m_act: float, c_fact: float, c_
 
 def flops_projection(sizes: ProblemSizes, red: ReducedSizes, c_proj: float, k_varies: bool) -> float:
     """``C_proj``: zero when reduced operators are precomputed (constant K); otherwise
-    ``c_proj (nnz(K) r_u + nnz(B)(r_u + r_lambda))`` for online projection of full-order matrices."""
+    ``c_proj (nnz(K) r_u + nnz(B)(r_u + r_lambda))`` plus dense left contractions for online projection."""
     if not k_varies:
         return 0.0
-    return float(c_proj * (sizes.nnz_K * red.r_u + sizes.nnz_B * (red.r_u + red.r_lambda)))
+    sparse = c_proj * (sizes.nnz_K * red.r_u + sizes.nnz_B * (red.r_u + red.r_lambda))
+    return float(sparse + 2 * sizes.n_dof * red.r_u**2 + 2 * sizes.n_contact * red.r_u * red.r_lambda)
 
 
 def flops_rom(sizes: ProblemSizes, red: ReducedSizes, c_proj: float, k_varies: bool) -> float:

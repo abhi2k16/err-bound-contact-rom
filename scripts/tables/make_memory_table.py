@@ -7,8 +7,8 @@ default COLAMD ordering) and the stored entries of L and U are counted. Reduced 
 study (primal POD dimension plus repair vectors); ``r_lambda = cfg.e4_r_dual`` is the dual dimension used there.
 Counts are numbers of stored double-precision values (8 bytes each); index arrays are not counted.
 
-full-order : nnz(L) + nnz(U) + n_c^2 (the dense Schur block A = B K^-1 B^T that the contact solver uses)
-reduced    : r_u^2 + r_l^2 + n_c r_l (reduced K, reduced dual block, dual basis) + n_c r_u (B V)   [online screening and solve]
+full-order : nnz(L) + nnz(U) + N n_c (cached compliance columns) + n_c^2 (the dense Schur block A = B K^-1 B^T that the contact solver uses)
+reduced    : 2 r_u^2 + 2 r_l r_u + r_l^2 + n_c r_l (stiffness, Cholesky, coupling, compliance columns, Schur block, dual basis) + n_c r_u (B V)   [online screening and solve]
 reduced+lift: reduced + N r_u (primal basis, needed to reconstruct the full field)
 """
 from __future__ import annotations
@@ -31,8 +31,8 @@ def measure(problem, r_u: int, r_l: int) -> dict:
     K, B = sp.csc_matrix(problem.K_mat(mu)), problem.B_mat(mu)
     lu = spla.splu(K)
     N, n_c = problem.n_dof, problem.n_contact
-    full = lu.L.nnz + lu.U.nnz + n_c ** 2
-    red = r_u ** 2 + r_l ** 2 + n_c * r_l + n_c * r_u
+    full = lu.L.nnz + lu.U.nnz + N * n_c + n_c ** 2
+    red = 2 * r_u ** 2 + 2 * r_u * r_l + r_l ** 2 + n_c * r_l + n_c * r_u
     return {"N": N, "n_c": n_c, "nnz_K": int(K.nnz), "nnz_LU": int(lu.L.nnz + lu.U.nnz), "full": int(full),
             "reduced": int(red), "reduced_lift": int(red + N * r_u), "r_u": r_u, "r_l": r_l}
 
@@ -46,14 +46,14 @@ def run(bench: str, cfg: Config) -> list:
     out = []
     for p in jobs:
         if p.n_dof in rows_t:           # sizes with contact in the training snapshots, as in the timing study
-            out.append(measure(p, rows_t[p.n_dof], cfg.e4_r_dual))
+            out.append(measure(p, rows_t[p.n_dof], min(cfg.e4_r_dual, p.n_contact)))
     out.sort(key=lambda r: r["N"])
     return out
 
 
 def mb(n: float) -> str:
     v = n * BYTES / 2 ** 20
-    return f"{v:.3f}" if v < 0.1 else f"{v:.2f}" if v < 10 else f"{v:.0f}"
+    return f"{v:.3f}" if v < 0.1 else f"{v:.2f}" if v < 10 else f"{v:.2f}"
 
 
 def main() -> None:
