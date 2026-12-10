@@ -59,7 +59,13 @@ def primal_query_records(cfg, seed, contexts, rom, test):
                           constraints=[{"type": "ineq", "fun": lambda x: ctx.c_vec - G @ x,
                                         "jac": lambda x: -G}],
                           options={"ftol": 1e-13, "maxiter": 1000})
-            record.update(qp_success=bool(qp.success), qp_message=qp.message,
+            slack = ctx.c_vec - G @ qp.x
+            multiplier = qp.multipliers
+            stationarity = A @ qp.x - b + G.T @ multiplier
+            record.update(qp_stationarity=float(np.max(np.abs(stationarity))),
+                          qp_complementarity=float(np.max(np.abs(multiplier * slack))),
+                          qp_dual_violation=float(np.maximum(-multiplier, 0).max()),
+                          qp_success=bool(qp.success), qp_message=qp.message,
                           qp_violation=float(np.maximum(G @ qp.x - ctx.c_vec, 0).max()),
                           qp_error=energy_error(ctx.K_mat, ctx.fom.u_vec, rom.U @ qp.x))
         records.append(record)
@@ -70,6 +76,7 @@ def run_bench(cfg: Config, builder, prepare, bench: str) -> dict:
     """Pooled per-query arrays for every variant over the seeds: ``{variant_key: {metric: array}}``."""
     pooled: dict = {}
     for seed in SEEDS:
+        print(f"ablation {bench}: seed {seed}", flush=True)
         run_cfg = replace(cfg, seed=seed)
         problem = builder(run_cfg)
         snaps, mu_test, mu_val = prepare(run_cfg, problem)
