@@ -149,10 +149,10 @@
     }
   },
   "environment": {
-    "python": "3.10.18",
-    "platform": "Windows-10-10.0.26300-SP0",
-    "numpy": "1.26.4",
-    "scipy": "1.15.3",
+    "python": "3.14.3",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
     "fea_engine": "1.0.1",
     "rom_engine": "0.2.0",
     "threads": {
