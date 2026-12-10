@@ -43,5 +43,6 @@ def save_breaker(cfg: Config, table: dict) -> Path:
     path = Path(cfg.out_dir) / cfg.run_id / "e5_circuit_breaker.npz"
     flat = {"_".join(map(str, key)) + f"_{metric}": np.array(value)
             for key, out in table.items() for metric, value in out.items()}
+    path.parent.mkdir(parents=True, exist_ok=True)
     np.savez(path, **flat)
     return path

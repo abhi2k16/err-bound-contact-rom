@@ -128,6 +128,15 @@ def run_e5(cfg: Config, problem: ContactProblem) -> None:
     snaps, mu_sets = e5_sets(cfg, problem)
     print(f"FOM cross-check vs fea_engine sparse solver: max |du| = {cross_check_sparse_solver(problem, mu_sets['test'][0]):.2e}")
     audits = run_basis_audit_sets(problem, cfg, snaps, mu_sets, cfg.e5_kinds, cfg.e5_r_dual_list, repair=True)
+    # Retain query-level evidence so a changed screen can be rescored without repeating the 3D solves.
+    fields = {}
+    for name, models in audits.items():
+        fields[name + "_mu"] = mu_sets[name]
+        for (kind, rank), entry in models.items():
+            for key in ("err_energy", "res_red", "ok", "finite_fields", "eta_adm", "eta_adm_v2",
+                        "t_proj", "t_online", "t_eta"):
+                fields[f"{name}_{kind}_{rank}_{key}"] = entry[key]
+    np.savez_compressed(Path(cfg.out_dir) / cfg.run_id / "screen_audit.npz", **fields)
     calibrated = calibrate_all(audits["val"], audits["test"], cfg)
     fom_times = {name: float(np.median(time_fom_queries(problem, mu_sets[name][:cfg.e5_timing_queries],
                                                          cfg.e5_repeats).t_full)) for name in ("test", "extrap")}

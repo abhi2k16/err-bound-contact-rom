@@ -63,7 +63,7 @@ def score(bench_data: dict, eps: float, tol: float, bases: tuple, names: tuple):
             iv, it = indicators(v), indicators(test)
             for n in names:
                 tau = 0.9 * iv[n][silent_val].min()
-                flag = it[n] > tau
+                flag = np.ones_like(pos) if tau == 0 else it[n] > tau
                 counts[n] += [flag[pos].sum(), (~flag)[pos].sum(), flag[neg].sum(), (~flag)[neg].sum()]
             flag = (test["eta_sign"] > ZERO_TOL) | (test["eta_gap"] > ZERO_TOL)
             counts["any_violation"] += [flag[pos].sum(), (~flag)[pos].sum(), flag[neg].sum(), (~flag)[neg].sum()]

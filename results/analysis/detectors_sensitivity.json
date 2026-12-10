@@ -1,7 +1,7 @@
 {
  "detectors": {
   "signed SVD|sign|b1": {
-   "recall": 0.952,
+   "recall": 0.98375,
    "fpr": NaN,
    "n_silent": 4000,
    "n_accurate": 0,
@@ -9,7 +9,7 @@
    "defined": 40
   },
   "signed SVD|sign|b2": {
-   "recall": 0.97025,
+   "recall": 0.9795,
    "fpr": NaN,
    "n_silent": 4000,
    "n_accurate": 0,
@@ -33,7 +33,7 @@
    "defined": 40
   },
   "signed SVD|comp|b1": {
-   "recall": 0.93575,
+   "recall": 0.97025,
    "fpr": NaN,
    "n_silent": 4000,
    "n_accurate": 0,
@@ -41,7 +41,7 @@
    "defined": 40
   },
   "signed SVD|comp|b2": {
-   "recall": 0.982,
+   "recall": 0.99125,
    "fpr": NaN,
    "n_silent": 4000,
    "n_accurate": 0,
@@ -97,16 +97,16 @@
    "defined": 40
   },
   "non-negative bases|sign|b1": {
-   "recall": 0.0,
-   "fpr": 0.0,
+   "recall": 1.0,
+   "fpr": 1.0,
    "n_silent": 4999,
    "n_accurate": 4001,
    "entries": 160,
    "defined": 90
   },
   "non-negative bases|sign|b2": {
-   "recall": 0.0,
-   "fpr": 0.0,
+   "recall": 1.0,
+   "fpr": 1.0,
    "n_silent": 8287,
    "n_accurate": 4313,
    "entries": 160,
@@ -122,23 +122,23 @@
   },
   "non-negative bases|gap|b2": {
    "recall": 0.9728490406661036,
-   "fpr": 0.36749362392766055,
+   "fpr": 0.36865290980755855,
    "n_silent": 8287,
    "n_accurate": 4313,
    "entries": 160,
    "defined": 126
   },
   "non-negative bases|comp|b1": {
-   "recall": 0.958991798359672,
-   "fpr": 0.6668332916770807,
+   "recall": 0.9715943188637728,
+   "fpr": 0.680579855036241,
    "n_silent": 4999,
    "n_accurate": 4001,
    "entries": 160,
    "defined": 90
   },
   "non-negative bases|comp|b2": {
-   "recall": 0.9747797755520695,
-   "fpr": 0.9543241363320195,
+   "recall": 0.9783999034632557,
+   "fpr": 0.9547878506839786,
    "n_silent": 8287,
    "n_accurate": 4313,
    "entries": 160,
@@ -196,7 +196,7 @@
  "sensitivity": {
   "0.01|1e-12|b1": {
    "recall": 0.9734363065433251,
-   "fpr": 0.20134888295630182,
+   "fpr": 0.20162990023886468,
    "n_silent_scored": 11783,
    "n_silent_all": 11808,
    "entries": 200,
