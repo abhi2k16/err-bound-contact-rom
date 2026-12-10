@@ -45,11 +45,12 @@ def flops_fom(sizes: ProblemSizes, k_fom: float, m_act: float, c_fact: float, c_
               k_varies: bool) -> float:
     """Eq. (16). With constant K the factorisation and compliance assembly are offline (affine form)."""
     lcp = k_fom * ((2.0 / 3.0) * m_act**3 + 2.0 * sizes.n_contact * m_act)
+    recovery = 2 * sizes.n_dof * sizes.n_contact + 2 * c_solve * sizes.n_dof * sizes.bandwidth
     if not k_varies:
-        return float(lcp)
+        return float(lcp + recovery)
     factor = c_fact * sizes.n_dof * sizes.bandwidth**2
     compliance = 2.0 * c_solve * sizes.n_contact * sizes.n_dof * sizes.bandwidth
-    return float(factor + compliance + lcp)
+    return float(factor + compliance + lcp + recovery)
 
 
 def flops_projection(sizes: ProblemSizes, red: ReducedSizes, c_proj: float, k_varies: bool) -> float:
@@ -74,7 +75,10 @@ def flops_rom(sizes: ProblemSizes, red: ReducedSizes, c_proj: float, k_varies: b
         dense = 2.0 * r_u**2 + 2.0 * r_l * r_u
     lcp = red.k_rom * ((2.0 / 3.0) * red.m_r_act**3 + 2.0 * r_l * red.m_r_act)
     check = 2.0 * sizes.n_contact * (r_u + r_l)
-    return float(flops_projection(sizes, red, c_proj, k_varies) + dense + lcp + check)
+    # Dense load projection and reconstruction of both fields, plus reduced KKT products.
+    query_fields = 4 * (sizes.n_dof * r_u + sizes.n_contact * r_l)
+    kkt = 2 * r_u**2 + 4 * r_u * r_l
+    return float(query_fields + kkt + flops_projection(sizes, red, c_proj, k_varies) + dense + lcp + check)
 
 
 def speedup_pred(sizes: ProblemSizes, red: ReducedSizes, k_fom: float, m_act: float, c_fact: float,

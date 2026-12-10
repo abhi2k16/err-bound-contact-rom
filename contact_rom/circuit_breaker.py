@@ -7,13 +7,12 @@ import numpy as np
 
 from .calibration import score_on_test
 from .config import Config
+from .metrics import fallback_reasons
 
 
-def flagged_queries(entry: dict, key: str, tau: float) -> np.ndarray:
-    """Queries sent to the full-order solver. An uncalibrated threshold (NaN) falls back on everything."""
-    if np.isnan(tau):
-        return np.ones(len(entry[key]), dtype=bool)
-    return entry[key] > tau
+def flagged_queries(entry: dict, key: str, tau: float, cfg: Config | None = None) -> np.ndarray:
+    """Return deployed fallback decisions from the reduced status, residual and interface test."""
+    return fallback_reasons(entry, key, tau, cfg or Config()) != "accepted"
 
 
 def reduced_time_per_query(entry: dict) -> np.ndarray:
@@ -28,12 +27,14 @@ def evaluate_breaker(entry: dict, key: str, tau: float, t_fom: float, cfg: Confi
     ``missed`` counts accepted answers whose relative energy error exceeds ``cfg.err_silent``;
     ``speedup`` is ``t_fom`` over the mean cost, where a fallback pays the ROM attempt plus the FOM.
     """
-    flagged = flagged_queries(entry, key, tau)
+    reasons = fallback_reasons(entry, key, tau, cfg)
+    flagged = reasons != "accepted"
     accepted = ~flagged
     err = entry["err_energy"]
     cost = reduced_time_per_query(entry) + flagged * t_fom
     return {
         "n": int(len(err)),
+        **{f"n_{reason}": int(np.sum(reasons == reason)) for reason in ("solver", "nonfinite", "uncalibrated", "zero_validation", "indicator")},
         "fallback": float(flagged.mean()),
         "unsafe_no_breaker": float(np.mean(err > cfg.err_silent)),
         "missed": int((accepted & (err > cfg.err_silent)).sum()),

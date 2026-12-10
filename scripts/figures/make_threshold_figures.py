@@ -15,6 +15,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
+from contact_rom.metrics import fallback_reasons
 
 from scripts.figures import make_figures as mf
 from contact_rom import calibration_study as cs
@@ -133,7 +134,8 @@ def net_speedup_table(n_val: int = 40, draws: int = 20, r_dual: int = 16) -> Non
                     idx = rng.choice(n_pool, n_val, replace=False)
                     val = {a: v[idx] for a, v in val_full.items() if np.ndim(v) == 1 and len(v) == n_pool}
                     tau = cs.threshold("hybrid", val, IND, CFG, payload["tau_rel"])
-                    flagged += int((test[IND] > tau).sum()); total += len(test[IND])
+                    flagged += int(np.sum(fallback_reasons(test, IND, tau, CFG) != "accepted"))
+                    total += len(test[IND])
         f = flagged / total
         s_aff, s_var = float(e4[f"{kind}_{r_dual}_S_meas_aff"]), float(e4[f"{kind}_{r_dual}_S_meas_var"])
         lines.append(f"{mf.LABEL[kind]} & {f:.2f} & {s_aff:.2f} & {1 / (1 / s_aff + f):.2f} & {s_var:.1f} & {1 / (1 / s_var + f):.1f} \\\\")

@@ -28,12 +28,13 @@ from .audit import run_basis_audit_sets
 from .config import Config
 from .dual_bases import DUAL_KINDS
 from .estimator import tau_adm_from_snapshots
+from .calibration import calibrate_tau
 from .metrics import silent_failure_mask
 
 INDICATORS = ("eta_adm", "eta_adm_v2")
 RULES = ("min09", "rel", "hybrid", "q10", "q25", "costopt")
 W_FN = 20.0                                  # cost of a false acceptance relative to a needless fallback
-KEEP = ("err_energy", "err_abs", "res_red", "eta_adm", "eta_adm_v2", "eta_sign", "eta_gap", "eta_comp", "bound1",
+KEEP = ("ok", "err_energy", "err_abs", "res_red", "eta_adm", "eta_adm_v2", "eta_sign", "eta_gap", "eta_comp", "bound1",
         "bound_Clam", "r_dual_eff", "r_rep")
 
 
@@ -99,7 +100,7 @@ def threshold(rule: str, val: dict, key: str, cfg: Config, tau_rel: float) -> fl
     All three need at least one validation silent failure.
     """
     silent = silent_failure_mask(val, cfg)
-    tau_min = float(cfg.tau_margin * val[key][silent].min()) if silent.any() else float("nan")
+    tau_min = calibrate_tau(val, cfg, key)
     if rule == "min09":
         return tau_min
     if rule == "rel":

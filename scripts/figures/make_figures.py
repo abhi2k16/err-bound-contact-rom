@@ -122,14 +122,13 @@ def fig_breaker() -> None:
     Filled marks: r_lambda = 16; open markers: r_lambda = 8. NMF and CPG come from the 100-query run (``b3_e5_n100``);
     SVD, gIS and RID, which fall back on every query, from the 100-query run ``b3_e5_n100_rest``.
     """
-    d25 = np.load(RES / "b3_e5_n100_rest" / "e5_circuit_breaker.npz")
-    d100 = np.load(RES / "b3_e5_n100" / "e5_circuit_breaker.npz")
+    data = np.load(RES / "b3_e5_kkt100" / "e5_circuit_breaker.npz")
     x = np.arange(len(KINDS))
     fig, axes = plt.subplots(1, 3, figsize=(6.9, 2.4))
     regimes = (("test", "in range", BLUE, -0.18), ("extrap", "extrapolated", ORANGE, 0.18))
 
     def get(k, r, name, key):
-        return float((d100 if k in ("nmf", "cpg") else d25)[f"{k}_{r}_eta_adm_{name}_{key}"])
+        return float(data[f"{k}_{r}_eta_adm_{name}_{key}"])
 
     for name, _, color, off in regimes:
         # (a) fallback share: bars at r=16, open marker at r=8

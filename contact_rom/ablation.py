@@ -20,15 +20,17 @@ from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
+from scipy.optimize import minimize
 
 from rom_engine.contact_dual_basis import ContactROM
 
-from .audit import build_reduced_model, evaluate_query, reduced_factors
+from .audit import build_reduced_model, energy_error, evaluate_query, reduced_factors
 from .bases import pod_primal_basis
 from .config import Config
 from .cost import ReducedSizes, flops_rom, problem_sizes
 from .estimator import tau_adm_from_snapshots
 from .query_context import build_query_context
+from .metrics import fallback_reasons, solver_passed
 from .repair import schur_condition
 from .timing import time_fom_queries
 from .calibration_study import threshold
@@ -40,6 +42,28 @@ SEEDS = (42, 43, 44, 45, 46)
 
 def stack(rows: list) -> dict:
     return {k: np.array([r[k] for r in rows]) for k in rows[0]}
+
+
+def primal_query_records(cfg, seed, contexts, rom, test):
+    """Cross-check failed LCP iterates with the strictly convex displacement QP."""
+    passed = solver_passed(test, cfg)
+    records = []
+    for i, ctx in enumerate(contexts):
+        record = {"seed": seed, "query": i, "mu": ctx.mu.tolist(), "passed": bool(passed[i])}
+        for key in ("ok", "err_energy", "res_red", "stationarity", "penetration", "dual_violation", "complementarity"):
+            record[key] = float(test[key][i])
+        if not passed[i]:
+            A, b, G = rom.A_r, rom.U.T @ ctx.f_vec, ctx.B_mat @ rom.U
+            qp = minimize(lambda x: 0.5 * x @ A @ x - b @ x, np.zeros(len(b)),
+                          jac=lambda x: A @ x - b, method="SLSQP",
+                          constraints=[{"type": "ineq", "fun": lambda x: ctx.c_vec - G @ x,
+                                        "jac": lambda x: -G}],
+                          options={"ftol": 1e-13, "maxiter": 1000})
+            record.update(qp_success=bool(qp.success), qp_message=qp.message,
+                          qp_violation=float(np.maximum(G @ qp.x - ctx.c_vec, 0).max()),
+                          qp_error=energy_error(ctx.K_mat, ctx.fom.u_vec, rom.U @ qp.x))
+        records.append(record)
+    return records
 
 
 def run_bench(cfg: Config, builder, prepare, bench: str) -> dict:
@@ -75,16 +99,19 @@ def run_bench(cfg: Config, builder, prepare, bench: str) -> dict:
             slot["cond"].append(float(cond)); slot["flops"].append(flops); slot["r_u"].append(r_u); slot["r_l"].append(r_l)
             slot["arr"].append({"err": test["err_energy"], "res": test["res_red"], "t_rom": test["t_online"],
                                 "t_fom": t_fom, "ok": test["ok"]})
+            if key[0] == "primal":
+                slot.setdefault("queries", []).extend(primal_query_records(run_cfg, seed, ctxs_test, rom, test))
             if key[0] == "pd_repair":
                 val = stack([evaluate_query(c, rom, C_lambda, fac) for c in ctxs_val])
                 tau = threshold("hybrid", val, "eta_adm", run_cfg, tau_rel)
-                flagged = test["eta_adm"] > tau
+                reasons = fallback_reasons(test, "eta_adm", tau, cfg)
+                flagged = reasons != "accepted"
                 t_screen = test["t_online"] + meta["t_eta"] + flagged * t_fom
                 s_slot = pooled.setdefault("|".join(("screened", key[1])), {"cond": [], "flops": [], "r_u": [], "r_l": [], "arr": []})
                 s_slot["cond"].append(float(cond)); s_slot["flops"].append(flops); s_slot["r_u"].append(r_u); s_slot["r_l"].append(r_l)
                 s_slot["arr"].append({"err": np.where(flagged, 0.0, test["err_energy"]), "res": test["res_red"],
                                       "t_rom": t_screen, "t_fom": t_fom, "ok": test["ok"], "flagged": flagged.astype(float),
-                                      "err_raw": test["err_energy"]})
+                                      "reason": reasons, "err_raw": test["err_energy"]})
     return pooled
 
 
@@ -100,7 +127,13 @@ def summarize(cfg: Config, pooled: dict) -> dict:
                "t_rom_mean": float(np.mean(cat["t_rom"])), "t_fom_mean": float(np.mean(cat["t_fom"])),
                "speedup": float(np.mean(cat["t_fom"]) / np.mean(cat["t_rom"])), "n": int(err.size),
                "lcp_failures": int(np.sum(cat["ok"] < 0.5))}
+        if "queries" in slot:
+            row["queries"] = slot["queries"]
+            passed = [q for q in slot["queries"] if q["passed"]]
+            row["passed"] = len(passed)
+            row["passed_above_tol"] = sum(q["err_energy"] > cfg.err_silent for q in passed)
         if "flagged" in cat:
+            row["decisions"] = {s: int(np.sum(cat["reason"] == s)) for s in np.unique(cat["reason"])}
             acc = cat["flagged"] < 0.5
             row.update({"fallback_share": float(1 - acc.mean()),
                         "accepted_err_max": float(cat["err_raw"][acc].max()) if acc.any() else float("nan"),

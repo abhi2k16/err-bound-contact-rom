@@ -23,23 +23,20 @@ from .repair import rank_repair
 from .timing import best_of, time_eta_check
 
 
-def reduced_kkt_residual(rom: ContactROM, rom_res, f_vec: np.ndarray, c_suite: np.ndarray) -> float:
-    """Infinity-norm reduced KKT residual ``||R_red||_inf`` in reduced coordinates.
+def reduced_kkt_components(rom, u_r, lam_r, b_red, c_red):
+    gap = rom.B_r @ u_r - c_red
+    stationarity = rom.A_r @ u_r - b_red - rom.B_r.T @ lam_r
+    return {
+        "stationarity": float(np.max(np.abs(stationarity))),
+        "penetration": float(np.maximum(-gap, 0).max()),
+        "dual_violation": float(np.maximum(-lam_r, 0).max()),
+        "complementarity": float(np.max(np.abs(lam_r * gap))),
+    }
 
-    Combines stationarity, reduced gap and multiplier sign violations and
-    reduced complementarity. ``c_suite = -c`` (suite convention, with
-    ``B_suite = -B``), so the reduced gap is ``B_r u_r - c_r >= 0``.
-    """
-    c_r = rom.U_lam.T @ c_suite
-    gap_r = rom.B_r @ rom_res.u_r - c_r
-    stationarity = rom.A_r @ rom_res.u_r - rom.U.T @ f_vec - rom.B_r.T @ rom_res.lam_r
-    parts = [
-        np.max(np.abs(stationarity)),
-        max(0.0, -gap_r.min()),
-        max(0.0, -rom_res.lam_r.min()),
-        np.max(np.abs(rom_res.lam_r * gap_r)),
-    ]
-    return float(max(parts))
+
+def reduced_kkt_residual(rom, rom_res, f_vec, c_suite):
+    parts = reduced_kkt_components(rom, rom_res.u_r, rom_res.lam_r, rom.U.T @ f_vec, rom.U_lam.T @ c_suite)
+    return float(np.max(list(parts.values())))
 
 
 def energy_error(K_mat: sp.spmatrix, u_exact: np.ndarray, u_lift: np.ndarray) -> float:
@@ -59,6 +56,7 @@ class ReducedSolution:
     ok: bool
     iterations: int
     seconds: float
+    kkt: dict
 
 
 @dataclass
@@ -90,8 +88,8 @@ def solve_reduced_timed(rom: ContactROM, f_vec: np.ndarray, c_suite: np.ndarray,
     Same algebra as ``ContactROM.solve`` / ``solve_reduced_contact``, but calls
     ``lcp_active_set`` directly because the suite wrapper hides the iteration count.
     With ``factors=None`` the factorisation and the reduced Schur complement are rebuilt inside the timed
-    region (parameter-varying ``K``); with precomputed ``factors`` (constant ``K``) only the query-dependent
-    triangular solves and the active-set solve are timed.
+    region (parameter-varying ``K``); with precomputed ``factors`` (constant ``K``) the timer includes load projection,
+    triangular and active-set solves, reconstruction of both fields and the reduced KKT check.
     """
     start = time.perf_counter()
     fac = reduced_factors(rom) if factors is None else factors
@@ -99,8 +97,10 @@ def solve_reduced_timed(rom: ContactROM, f_vec: np.ndarray, c_suite: np.ndarray,
     Ainv_b, Ainv_Bt = cho_solve(fac.chol, b_red), fac.Ainv_Bt
     lam_r, ok, iters = lcp_active_set(fac.A_lcp, rom.B_r @ Ainv_b - c_red)
     u_r = Ainv_b + Ainv_Bt @ lam_r
+    u, lam = rom.U @ u_r, rom.U_lam @ lam_r
+    kkt = reduced_kkt_components(rom, u_r, lam_r, b_red, c_red)
     seconds = time.perf_counter() - start
-    return ReducedSolution(rom.U @ u_r, rom.U_lam @ lam_r, u_r, lam_r, bool(ok), int(iters), seconds)
+    return ReducedSolution(u, lam, u_r, lam_r, bool(ok), int(iters), seconds, kkt)
 
 
 def evaluate_query(ctx: QueryContext, rom: ContactROM, C_lambda: float,
@@ -117,7 +117,8 @@ def evaluate_query(ctx: QueryContext, rom: ContactROM, C_lambda: float,
     diff = ctx.fom.u_vec - res.u
     return {
         "ok": float(res.ok),
-        "res_red": reduced_kkt_residual(rom, res, ctx.f_vec, -ctx.c_vec),
+        "res_red": float(np.max(list(res.kkt.values()))),
+        **res.kkt,
         "lam_min": float(res.lam.min()),
         "gap_viol": float(max(0.0, -(ctx.c_vec - ctx.B_mat @ res.u).min())),
         "err_energy": energy_error(ctx.K_mat, ctx.fom.u_vec, res.u),

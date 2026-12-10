@@ -27,7 +27,7 @@ from .calibration_study import threshold
 from .config import B1Config, Config
 from .dual_bases import DUAL_KINDS
 from .estimator import tau_adm_from_snapshots
-from .metrics import silent_failure_mask
+from .metrics import fallback_reasons, silent_failure_mask
 
 R_DUAL = 16
 SEEDS = (42, 43, 44, 45, 46)
@@ -58,7 +58,7 @@ def pooled_set(cfg: Config, entries: list, val_entries: list, taus: list) -> dic
     err = np.concatenate([e["err_energy"] for e in entries])
     silent = np.concatenate([silent_failure_mask(e, cfg) for e in entries])
     good = err <= cfg.err_silent
-    flagged = np.concatenate([e["eta_adm"] > t for e, t in zip(entries, taus)])
+    flagged = np.concatenate([fallback_reasons(e, "eta_adm", t, cfg) != "accepted" for e, t in zip(entries, taus)])
     return {"err_med": float(np.median(err)), "share_above_5pct": float(np.mean(err > cfg.err_silent)),
             "silent_share": float(silent.mean()),
             "bound1_valid": float(np.mean(np.concatenate([e["bound1"] >= e["err_abs"] * (1 - 1e-8) for e in entries]))),

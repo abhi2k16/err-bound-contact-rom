@@ -8,9 +8,22 @@ from scipy.stats import spearmanr
 from .config import Config
 
 
+def solver_passed(entry: dict, cfg: Config) -> np.ndarray:
+    residual = np.asarray(entry["res_red"])
+    # Slim calibration archives predating status logging retain only the audited residual.
+    return (np.asarray(entry.get("ok", 1)) == 1) & np.isfinite(residual) & (residual <= cfg.tol_kkt_red)
+
+
+def fallback_reasons(entry: dict, key: str, tau: float, cfg: Config) -> np.ndarray:
+    indicator = np.asarray(entry[key])
+    return np.select(
+        [~solver_passed(entry, cfg), ~np.isfinite(indicator), np.isnan(tau), tau == -np.inf, indicator > tau],
+        ["solver", "nonfinite", "uncalibrated", "zero_validation", "indicator"], default="accepted")
+
+
 def silent_failure_mask(entry: dict, cfg: Config) -> np.ndarray:
     """True where reduced KKT looks converged but the lifted error is large."""
-    return (entry["res_red"] <= cfg.tol_kkt_red) & (entry["err_energy"] > cfg.err_silent)
+    return solver_passed(entry, cfg) & (entry["err_energy"] > cfg.err_silent)
 
 
 def assert_theorem1(audit: dict, rel_slack: float = 1e-8) -> None:
