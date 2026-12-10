@@ -20,7 +20,10 @@ def calibrate_tau(entry_val: dict, cfg: Config, key: str) -> float:
     silent = silent_failure_mask(entry_val, cfg)
     if not silent.any():
         return float("nan")
-    values = entry_val[key][silent]
+    values = np.asarray(entry_val[key])[silent]
+    values = values[np.isfinite(values)]
+    if values.size == 0:
+        return float("nan")
     if np.any(values == 0):
         return -np.inf  # Every nonnegative indicator is rejected, including zero.
     return float(cfg.tau_margin * values.min())

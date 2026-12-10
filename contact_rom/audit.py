@@ -117,6 +117,7 @@ def evaluate_query(ctx: QueryContext, rom: ContactROM, C_lambda: float,
     diff = ctx.fom.u_vec - res.u
     return {
         "ok": float(res.ok),
+        "finite_fields": float(np.isfinite(res.u).all() and np.isfinite(res.lam).all()),
         "res_red": float(np.max(list(res.kkt.values()))),
         **res.kkt,
         "lam_min": float(res.lam.min()),

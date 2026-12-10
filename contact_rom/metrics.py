@@ -11,13 +11,13 @@ from .config import Config
 def solver_passed(entry: dict, cfg: Config) -> np.ndarray:
     residual = np.asarray(entry["res_red"])
     # Slim calibration archives predating status logging retain only the audited residual.
-    return (np.asarray(entry.get("ok", 1)) == 1) & np.isfinite(residual) & (residual <= cfg.tol_kkt_red)
+    return (np.asarray(entry.get("ok", 1)) == 1) & (np.asarray(entry.get("finite_fields", 1)) == 1) & np.isfinite(residual) & (residual <= cfg.tol_kkt_red)
 
 
 def fallback_reasons(entry: dict, key: str, tau: float, cfg: Config) -> np.ndarray:
     indicator = np.asarray(entry[key])
     return np.select(
-        [~solver_passed(entry, cfg), ~np.isfinite(indicator), np.isnan(tau), tau == -np.inf, indicator > tau],
+        [~solver_passed(entry, cfg), ~np.isfinite(indicator), np.isnan(tau) or tau == np.inf, tau == -np.inf, indicator > tau],
         ["solver", "nonfinite", "uncalibrated", "zero_validation", "indicator"], default="accepted")
 
 
