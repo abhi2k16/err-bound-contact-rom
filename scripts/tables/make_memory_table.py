@@ -53,7 +53,7 @@ def run(bench: str, cfg: Config) -> list:
 
 def mb(n: float) -> str:
     v = n * BYTES / 2 ** 20
-    return f"{v:.3f}" if v < 0.1 else f"{v:.2f}" if v < 10 else f"{v:.2f}"
+    return f"{v:.3f}" if v < 0.1 else f"{v:.2f}"
 
 
 def main() -> None:
@@ -81,7 +81,7 @@ def main() -> None:
         r"\begin{tabular}{@{}lrrrrrrrr@{}}", r"\toprule",
         r" & & & fill & \multicolumn{3}{c}{storage (MiB)} & \multicolumn{2}{c}{ratio} \\",
         r"\cmidrule(lr){5-7}\cmidrule(lr){8-9}",
-        r"Bench. & $N$ & $n_c$ & $\mathrm{nnz}(L{+}U)/\mathrm{nnz}(K)$ & full-order & reduced & reduced + lift & online & with lift \\",
+        r"Bench. & $N$ & $n_c$ & $\mathrm{nnz}(L{+}U)/\mathrm{nnz}(K)$ & full-order & reduced & reduced + lift & without $V$ & with $V$ \\",
         r"\midrule", *lines, r"\bottomrule", r"\end{tabular}"]
     body = "\n".join(rows_tex) + "\n"
     Path("manuscript_main/tables").mkdir(parents=True, exist_ok=True)

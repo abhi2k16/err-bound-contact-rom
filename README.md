@@ -83,9 +83,7 @@ flowchart LR
   failures of gIS on B2 have an indicator so small that no usable threshold catches them.
 - **Screening can cost more than it saves.** On the 2D membrane at `N = 324` the net speedup after fallbacks can fall below
   one for several bases. A net gain appears only with varying stiffness or on larger meshes.
-- **Memory.** On B3 at `N = 16 653` the sparse factorization plus dense contact block stores about 109 MiB against 0.12 MiB
-  for the online reduced model (39 times less even when the primal basis is kept). On B2 most of the full-order storage
-  is the dense `n_c x n_c` block, not fill-in.
+- **Memory.** Including the retained compliance columns, full-order storage reaches 26.81 MiB on the largest B2 mesh and 164.97 MiB on the largest B3 mesh. With the primal basis included, the corresponding full-to-reduced storage ratios are 43.8 and 59.1.
 
 Negative results are part of the study and are reported as such.
 
